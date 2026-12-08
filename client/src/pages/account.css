@@ -1,0 +1,89 @@
+.account-page {
+  padding-block: clamp(2rem, 6vw, 5rem);
+}
+
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  max-width: 65rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-panel);
+}
+
+.account-art {
+  display: grid;
+}
+
+.account-art img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 58% center;
+}
+
+.account-panel {
+  display: grid;
+  align-content: center;
+  padding: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.account-panel h1 {
+  font-size: clamp(2.2rem, 4vw, 3.25rem);
+  margin-bottom: 1.8rem;
+  text-wrap: initial;
+}
+
+.account-form, .account-field {
+  display: grid;
+  gap: 1rem;
+}
+
+.account-field {
+  gap: .4rem;
+  font-size: .9rem;
+}
+
+.account-field input {
+  width: 100%;
+  min-height: 3rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--color-border);
+  border-radius: .45rem;
+  background: var(--color-bg);
+  font-size: 1rem;
+}
+
+.account-password {
+  position: relative;
+}
+
+.account-password input {
+  padding-inline-end: 3.3rem;
+}
+
+.account-password .icon-button {
+  position: absolute;
+  inset-inline-end: .15rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.account-password .icon-button svg { width: 1.2rem; height: 1.2rem; }
+.account-field p, .account-switch, .account-status { color: var(--color-muted); font-size: .9rem; }
+.account-field .account-error { color: #ffac96; }
+.account-field input[aria-invalid="true"] { border-color: #ffac96; }
+.account-form > .button { margin-top: .3rem; }
+.account-status:empty { margin-top: -1rem; }
+.account-switch { margin-top: 1.25rem; }
+.account-switch a { color: var(--color-accent); text-decoration: underline; text-underline-offset: .2em; }
+.account-link[aria-current] { color: var(--color-accent); }
+
+@media (max-width: 639px) {
+  .header-actions .account-link { display: none; }
+  .account-layout { grid-template-columns: minmax(0, 1fr); }
+  .account-art { display: none; }
+}

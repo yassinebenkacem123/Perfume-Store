@@ -1,75 +1,25 @@
-# React + TypeScript + Vite
+﻿# ParfumStore frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The storefront runs on typed mock data. Its shopping bag, saved perfumes, and newsletter preference are stored in the browser.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From the repository root:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+cd client
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Run `npm run lint` for ESLint and `npm run build` for the TypeScript and production bundle checks. Use `npm run preview` to serve the production build locally.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Design reference
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+The requested [Figma frame 36:14](https://www.figma.com/design/3PL4C8wDyKVcm6tGviSZrp/Local-Face-%7C-Perfume-store-web-UI--Community-?node-id=36-14) requires authenticated MCP access. The home page uses the designer’s [published desktop preview](https://dribbble.com/shots/22964584-Local-Face-Perfume-store-web-UI) as its visual reference. Typography and spacing were estimated visually. The supplied project name is rendered as a text wordmark, and nine locally hosted WebP images use generated photography. The responsive layouts, catalog, product details, shopping bag, saved items, and article pages are adaptations that support storefront navigation.
 
-```
+## Spring Boot integration
+
+`src/services/catalogApi.ts` exposes the requested perfume CRUD endpoints and the brand and category lists. The Axios client defaults to `/api`. Set `VITE_API_BASE_URL` only if an environment needs a different base path.
+
+Once the backend is available, connect the catalog and product routes to the service, add loading and error states, and confirm the create and update request shapes against the Spring Boot DTOs. Newsletter delivery, authenticated accounts, and checkout require services beyond the mock storefront. Configure an SPA history fallback when deploying the client so direct visits to storefront routes load the app.
