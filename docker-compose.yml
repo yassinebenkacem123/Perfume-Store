@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:17
+    container_name: parfumstore-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: parfumstore
+      POSTGRES_USER: parfumstore
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - parfumstore_pgdata:/var/lib/postgresql/data
+      - ./server/database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parfumstore -d parfumstore"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build:
+      context: ./server
+    container_name: parfumstore-server
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ./server/.env.local
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: parfumstore
+      DB_USER: parfumstore
+    ports:
+      - "8080:8080"
+
+  client:
+    build:
+      context: ./client
+    container_name: parfumstore-client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "5173:80"
+
+volumes:
+  parfumstore_pgdata:
+    name: parfumstore_pgdata
