@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 @font-face {
   font-family: Raleway;
@@ -123,7 +123,6 @@ p { line-height: 1.55; }
 .newsletter > label { display: block; margin-bottom: .5rem; }
 .newsletter > div { display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem; }
 .newsletter input { flex: 1 1 10rem; min-width: 0; min-height: 3rem; padding: .65rem .75rem; border: 1px solid var(--color-border); border-radius: .35rem; background: var(--color-panel); }
-.newsletter p:empty { display: none; }
 .copyright { text-align: center; border-top: 1px solid var(--color-border); padding: 1.4rem 0; }
 
 .inner-page { min-height: 56vh; }
@@ -145,7 +144,6 @@ p { line-height: 1.55; }
 .detail-price { font-size: 1.45rem; margin-bottom: 1rem; }
 .detail-actions { display: flex; align-items: center; gap: .75rem; margin-top: 1.5rem; }
 .save-detail, .quantity { border: 1px solid var(--color-border); }
-.detail-status { color: var(--color-muted); margin-top: .6rem; }
 .text-link { display: inline-block; margin-top: .6rem; text-decoration: underline; text-underline-offset: .23em; }
 .bag-items { display: grid; gap: .9rem; }
 .bag-item { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto auto; align-items: center; gap: .9rem; padding-bottom: .9rem; border-bottom: 1px solid var(--color-border); }
@@ -155,7 +153,13 @@ p { line-height: 1.55; }
 .quantity span { min-width: 1.4rem; text-align: center; }
 .bag-summary { align-self: start; padding: 1.5rem; border: 1px solid var(--color-border); background: var(--color-panel); }
 .bag-summary h2 { font-size: 1.6rem; }
-.bag-summary p { display: flex; justify-content: space-between; gap: 1rem; margin-block: 1.2rem; }
+.bag-summary > p { display: flex; justify-content: space-between; gap: 1rem; margin-block: 1.2rem; }
+.bag-summary-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.checkout-form { display: grid; gap: .9rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--color-border); }
+.checkout-note { color: var(--color-muted); font-size: .875rem; }
+.checkout-field { display: grid; gap: .35rem; font-size: .9rem; }
+.checkout-field input { width: 100%; min-height: 2.8rem; padding: .55rem .75rem; border: 1px solid var(--color-border); border-radius: .35rem; background: var(--color-bg); }
+.checkout-confirmation h2 { font-size: 1.6rem; margin-bottom: .75rem; }
 .journal-detail { max-width: 60rem; }
 .journal-detail img { width: 100%; height: auto; max-height: 34rem; object-fit: cover; }
 .journal-detail p { color: var(--color-muted); margin-top: 1.5rem; }
@@ -192,6 +196,17 @@ p { line-height: 1.55; }
   .quantity .icon-button { width: 2rem; }
 }
 
+.Toastify__toast-container {
+  --toastify-color-dark: var(--color-panel);
+  --toastify-text-color-dark: var(--color-text);
+  --toastify-color-success: var(--color-accent);
+  --toastify-color-error: #ffac96;
+  --toastify-font-family: inherit;
+  --toastify-toast-bd-radius: .65rem;
+}
+
+.Toastify__toast { border: 1px solid var(--color-border); }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  *:not(.Toastify__progress-bar), *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

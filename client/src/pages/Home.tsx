@@ -2,13 +2,16 @@ import { useReducedMotion } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { CatalogStatus } from '../components/CatalogStatus'
 import { PerfumeCard } from '../components/PerfumeCard'
 import { articles } from '../data/articles'
-import { perfumes } from '../data/catalog'
+import { useStore } from '../data/useStore'
 
 export function Home() {
   const articleList = useRef<HTMLDivElement>(null)
   const reduceMotion = useReducedMotion()
+  const { perfumes, catalogStatus } = useStore()
+  const featured = perfumes.filter((perfume) => perfume.featured)
 
   function scrollArticles(direction: number) {
     const list = articleList.current
@@ -44,7 +47,11 @@ export function Home() {
       </section>
       <section className="container section-space" aria-labelledby="bestsellers">
         <h2 id="bestsellers" className="section-title">Best Sellers</h2>
-        <div className="product-grid">{perfumes.map((perfume) => <PerfumeCard key={perfume.id} perfume={perfume} />)}</div>
+        <CatalogStatus />
+        {catalogStatus === 'ready' && <div className="product-grid">
+          {featured.slice(0, 4).map((perfume) => <PerfumeCard key={perfume.id} perfume={perfume} />)}
+          {featured.length === 0 && <p>No featured fragrances are available right now.</p>}
+        </div>}
         <div className="center-action"><Link className="button button-outline" to="/shop">View All Fragrances</Link></div>
       </section>
       <section id="services" tabIndex={-1} className="feature">

@@ -1,6 +1,6 @@
 # ParfumStore backend
 
-The `com.app.server` application uses Java 17, Spring Boot 4.2.0, Maven, and PostgreSQL. The Maven wrapper pins Maven 3.10.2.
+The `com.app.server` application uses Java 17, Spring Boot 4.2.0, Maven, and PostgreSQL. The Maven wrapper pins Maven 3.9.11.
 
 ## Local PostgreSQL and Spring Boot
 
@@ -31,7 +31,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 Get-Content -Raw -Encoding UTF8 database/init.sql | docker --context desktop-linux exec -i parfumstore-db psql -X -v ON_ERROR_STOP=1 -U parfumstore -d parfumstore
 ```
 
-The script creates the `brands`, `categories`, and `perfumes` tables with foreign keys, case-insensitive uniqueness for brand and category names, and checks for price, stock, and volume. Its four featured samples use the React catalog's names, descriptions, prices, stock, volumes, fragrance families, and image paths. Reapplying the script preserves existing rows and skips matching sample records. Hibernate validates the schema at startup. Use the same password that initialized the database volume.
+The script creates the catalog and customer-account tables and seeds four featured fragrances. Reapply it when upgrading an existing development database. It preserves existing rows and skips matching sample records. Hibernate validates the schema at startup. Use the same password that initialized the database volume.
 
 Export the connection variables using your shell or IDE run configuration. Spring Boot reads the process environment. For the local container provisioned with a generated password, load the ignored `.env.local` credential file explicitly:
 
@@ -51,6 +51,7 @@ $env:SERVER_PORT = '8081'   # Use this if 8080 is occupied.
 | `SERVER_PORT` | `8080` |
 | `DDL_AUTO` | `validate` |
 | `SHOW_SQL` | `false` |
+| `SESSION_COOKIE_SECURE` | `false` locally. Use `true` when serving over HTTPS. |
 | `VITE_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` |
 
 ```powershell
@@ -58,9 +59,31 @@ $env:SERVER_PORT = '8081'   # Use this if 8080 is occupied.
 .\mvnw.cmd clean package
 ```
 
-The Mockito and MockMvc tests run without PostgreSQL.
+The tests run without PostgreSQL. The account and product authorization integration tests use an in-memory database.
+
+## Administrator account
+
+After applying the SQL schema, set a dedicated admin email and password before the first server startup. In PowerShell in `server`, after setting `DB_PASSWORD` as above:
+
+```powershell
+$env:ADMIN_EMAIL = Read-Host 'Admin email'
+$env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Admin password' -AsSecureString)).Password
+try {
+    .\mvnw.cmd spring-boot:run
+} finally {
+    Remove-Item Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD
+}
+```
+
+Use a 12–128 character admin password. Startup creates the admin only if the address is unused. An existing customer account cannot be promoted through these variables. The account is persisted, so later starts can omit both variables. Sign in at `/login` in the Vite app and open **Manage products**.
+
+## Account API
+
+Use `GET /api/auth/csrf` to obtain the CSRF header name and value before a write. Keep the session cookie between requests. `POST /api/auth/register` creates a customer and signs them in. `POST /api/auth/login` signs in an existing user. `GET /api/auth/session` returns the signed-in profile, and `POST /api/auth/logout` ends the session. The API rotates the session ID and CSRF token at sign-in.
 
 ## REST API
+
+Catalog reads are public. Creating, updating, and deleting catalog records require an administrator session and a valid CSRF token.
 
 | Resource | Collection | Individual resource |
 | --- | --- | --- |
@@ -112,7 +135,6 @@ Errors include `status`, `error`, `message`, `path`, `timestamp`, and `fieldErro
 
 ## Frontend and future Docker integration
 
-- Wire the home, catalog, product detail, and bag views to the existing Axios catalog service. Change its write input to send numeric `brandId` and `categoryId`. Use API IDs for routes, saved items, and bag entries. Existing browser state keyed by mock IDs needs to be reset or migrated when switching catalogs.
-- Map the catalog's search text to `search` and fragrance family to `categoryId`. The homepage can use `featured=true`. Prices are JSON numbers and the current client formats them in USD. The four seed image URLs resolve from the client's public directory.
-- Set `VITE_API_BASE_URL=http://localhost:8081/api` when running the API on 8081, or add a Vite proxy for `/api` and retain the relative service URL. The production reverse proxy can forward those same relative paths to Spring Boot.
+- Vite proxies `/api` to port 8080 by default. Set `VITE_API_PROXY_TARGET=http://localhost:8081` before starting Vite if Spring Boot runs on 8081. In production, forward the same `/api` path to Spring Boot from the frontend origin.
+- The client uses API product IDs, prices, and stock. Earlier saved items and bag entries based on mock IDs use separate browser storage keys.
 - For Docker Compose, set `DB_HOST=db`, `DB_PORT=5432`, and provide the database credentials via environment configuration. Mount `database/init.sql` under `/docker-entrypoint-initdb.d/` for a new PostgreSQL volume. Start the app after PostgreSQL and schema initialization, keeping `DDL_AUTO=validate`. Dockerfiles, Compose, and Nginx configuration are separate deployment work.

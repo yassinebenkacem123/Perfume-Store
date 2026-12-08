@@ -77,7 +77,9 @@
 .account-field .account-error { color: #ffac96; }
 .account-field input[aria-invalid="true"] { border-color: #ffac96; }
 .account-form > .button { margin-top: .3rem; }
-.account-status:empty { margin-top: -1rem; }
+.account-status:not(:empty) { margin-top: 1rem; }
+.account-profile { display: flex; flex-wrap: wrap; gap: .8rem; }
+.account-profile p { flex-basis: 100%; overflow-wrap: anywhere; margin-bottom: .5rem; }
 .account-switch { margin-top: 1.25rem; }
 .account-switch a { color: var(--color-accent); text-decoration: underline; text-underline-offset: .2em; }
 .account-link[aria-current] { color: var(--color-accent); }

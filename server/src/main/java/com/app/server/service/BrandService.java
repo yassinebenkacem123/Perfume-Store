@@ -27,7 +27,9 @@ public class BrandService {
     }
 
     public List<BrandResponse> list() {
-        return brands.findAll(Sort.by("name", "id")).stream().map(CatalogMapper::toResponse).toList();
+        Sort.TypedSort<Brand> sort = Sort.sort(Brand.class);
+        return brands.findAll(sort.by(Brand::getName).and(sort.by(Brand::getId)))
+                .stream().map(CatalogMapper::toResponse).toList();
     }
 
     public BrandResponse get(Long id) {

@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "ServerApplication",
+            "request": "launch",
+            "mainClass": "com.app.server.ServerApplication",
+            "projectName": "com.app-server"
+        },
+        {
+            "type": "java",
+            "name": "ServerApplication",
+            "request": "launch",
+            "mainClass": "com.app.server.ServerApplication",
+            "projectName": "server",
+            "envFile": "${workspaceFolder}/server/.env.local"
+        }
+    ]
+}

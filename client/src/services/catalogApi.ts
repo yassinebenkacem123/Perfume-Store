@@ -1,12 +1,11 @@
 import axios from 'axios'
-import type { Brand, Category, Perfume } from '../types/catalog'
+import type { Brand, Category, Perfume, PerfumeInput } from '../types/catalog'
+import { csrfHeaders } from './accountApi'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: '/api',
   timeout: 10_000,
 })
-
-type PerfumeInput = Omit<Perfume, 'id'>
 
 export const catalogApi = {
   async listPerfumes(signal?: AbortSignal) {
@@ -16,13 +15,13 @@ export const catalogApi = {
     return (await api.get<Perfume>(`/perfumes/${id}`, { signal })).data
   },
   async createPerfume(perfume: PerfumeInput) {
-    return (await api.post<Perfume>('/perfumes', perfume)).data
+    return (await api.post<Perfume>('/perfumes', perfume, { headers: await csrfHeaders() })).data
   },
   async updatePerfume(id: number, perfume: PerfumeInput) {
-    return (await api.put<Perfume>(`/perfumes/${id}`, perfume)).data
+    return (await api.put<Perfume>(`/perfumes/${id}`, perfume, { headers: await csrfHeaders() })).data
   },
   async deletePerfume(id: number) {
-    await api.delete(`/perfumes/${id}`)
+    await api.delete(`/perfumes/${id}`, { headers: await csrfHeaders() })
   },
   async listBrands(signal?: AbortSignal) {
     return (await api.get<Brand[]>('/brands', { signal })).data

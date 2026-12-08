@@ -1,5 +1,10 @@
 package com.app.server;
 
+import com.app.server.config.AccountSecurityConfiguration;
+import com.app.server.controller.BrandController;
+import com.app.server.controller.CategoryController;
+import com.app.server.controller.HealthController;
+import com.app.server.controller.PerfumeController;
 import com.app.server.dto.request.PerfumeFilter;
 import com.app.server.dto.request.PerfumeRequest;
 import com.app.server.dto.response.PerfumeResponse;
@@ -18,6 +23,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,7 +43,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest
+@WebMvcTest({BrandController.class, CategoryController.class, PerfumeController.class, HealthController.class})
+@Import(AccountSecurityConfiguration.class)
+@AutoConfigureMockMvc(addFilters = false)
 class CatalogMvcTests {
 
     private static final String PERFUME_JSON = """

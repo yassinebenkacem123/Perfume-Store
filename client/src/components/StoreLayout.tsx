@@ -3,8 +3,10 @@ import type { FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { perfumes } from '../data/catalog'
+import { toast } from 'react-toastify/unstyled'
 import type { StoreState } from '../data/useStore'
+import { catalogApi } from '../services/catalogApi'
+import type { Brand, Category, Perfume } from '../types/catalog'
 
 const navigation = [
   { to: '/', label: 'Home' },
@@ -23,22 +25,21 @@ function readStorage(key: string): unknown {
 }
 
 function loadBag() {
-  const saved = readStorage('parfumstore-bag')
+  const saved = readStorage('parfumstore-bag-v2')
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {}
   const entries = saved as Record<string, unknown>
   const bag: Record<number, number> = {}
-  for (const { id, stock } of perfumes) {
-    const quantity = entries[id]
-    if (typeof quantity === 'number' && Number.isInteger(quantity) && quantity > 0) {
-      bag[id] = Math.min(stock, quantity)
+  for (const [id, quantity] of Object.entries(entries)) {
+    if (/^[1-9]\d*$/.test(id) && typeof quantity === 'number' && Number.isSafeInteger(quantity) && quantity > 0) {
+      bag[Number(id)] = quantity
     }
   }
   return bag
 }
 
 function loadFavorites() {
-  const saved = readStorage('parfumstore-favorites')
-  return Array.isArray(saved) ? perfumes.filter(({ id }) => saved.includes(id)).map(({ id }) => id) : []
+  const saved = readStorage('parfumstore-favorites-v2')
+  return Array.isArray(saved) ? saved.filter((id): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id > 0) : []
 }
 
 function Header({ count }: { count: number }) {
@@ -58,7 +59,7 @@ function Header({ count }: { count: number }) {
         </nav>
         <div className="header-actions">
           <Link className="icon-button" to="/shop?search=1" aria-label="Search perfumes" onClick={() => setMenuOpen(false)}><Search /></Link>
-          <Link className="icon-button account-link" to="/login" aria-label="Sign in" aria-current={accountActive ? 'location' : undefined} onClick={() => setMenuOpen(false)}><UserRound /></Link>
+          <Link className="icon-button account-link" to="/login" aria-label="Account" aria-current={accountActive ? 'location' : undefined} onClick={() => setMenuOpen(false)}><UserRound /></Link>
           <Link className="icon-button" to="/shop?saved=1" aria-label="Saved perfumes" onClick={() => setMenuOpen(false)}><Heart /></Link>
           <Link className="icon-button bag-link" to="/bag" aria-label={`Shopping bag, ${count} items`} onClick={() => setMenuOpen(false)}>
             <ShoppingBag />{count > 0 && <span aria-hidden="true">{count}</span>}
@@ -81,7 +82,7 @@ function Header({ count }: { count: number }) {
             {navigation.map(({ to, label }) => (
               <Link key={to} to={to} aria-current={current === to ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>
             ))}
-            <Link to="/login" aria-current={accountActive ? 'location' : undefined} onClick={() => setMenuOpen(false)}>Sign In</Link>
+            <Link to="/login" aria-current={accountActive ? 'location' : undefined} onClick={() => setMenuOpen(false)}>Account</Link>
           </motion.nav>
         )}
       </AnimatePresence>
@@ -90,8 +91,6 @@ function Header({ count }: { count: number }) {
 }
 
 function Footer() {
-  const [subscriptionStatus, setSubscriptionStatus] = useState('')
-
   function subscribe(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const email = new FormData(event.currentTarget).get('email')
@@ -99,9 +98,9 @@ function Footer() {
     try {
       localStorage.setItem('parfumstore-newsletter', email.trim())
       event.currentTarget.reset()
-      setSubscriptionStatus('Newsletter interest saved on this device.')
+      toast.success('Newsletter preference saved on this device.', { toastId: 'newsletter-saved' })
     } catch {
-      setSubscriptionStatus('This browser could not save your newsletter preference.')
+      toast.error('Could not save your newsletter preference.', { role: 'alert', toastId: 'newsletter-error' })
     }
   }
 
@@ -113,7 +112,6 @@ function Footer() {
             <form className="newsletter" onSubmit={subscribe}>
               <label htmlFor="newsletter-email">Newsletter</label>
               <div><input type="email" id="newsletter-email" name="email" autoComplete="email" placeholder="Email address" required /><button className="button" type="submit">Sign Up</button></div>
-              <p role="status">{subscriptionStatus}</p>
             </form>
           </div>
           <div><h2>Shop</h2><Link to="/shop">All fragrances</Link><Link to="/shop?saved=1">Saved perfumes</Link><Link to="/bag">Shopping bag</Link></div>
@@ -126,14 +124,33 @@ function Footer() {
 }
 
 export function StoreLayout() {
+  const [catalog, setCatalog] = useState<{ perfumes: Perfume[]; brands: Brand[]; categories: Category[] }>({
+    perfumes: [], brands: [], categories: [],
+  })
+  const [catalogStatus, setCatalogStatus] = useState<StoreState['catalogStatus']>('loading')
+  const [catalogRevision, setCatalogRevision] = useState(0)
   const [favorites, setFavorites] = useState(loadFavorites)
   const [bag, setBag] = useState(loadBag)
   const { pathname, hash } = useLocation()
 
   useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    Promise.all([catalogApi.listPerfumes(signal), catalogApi.listBrands(signal), catalogApi.listCategories(signal)])
+      .then(([perfumes, brands, categories]) => {
+        if (!signal.aborted) {
+          setCatalog({ perfumes, brands, categories })
+          setCatalogStatus('ready')
+        }
+      })
+      .catch(() => { if (!signal.aborted) setCatalogStatus('error') })
+    return () => controller.abort()
+  }, [catalogRevision])
+
+  useEffect(() => {
     try {
-      localStorage.setItem('parfumstore-favorites', JSON.stringify(favorites))
-      localStorage.setItem('parfumstore-bag', JSON.stringify(bag))
+      localStorage.setItem('parfumstore-favorites-v2', JSON.stringify(favorites))
+      localStorage.setItem('parfumstore-bag-v2', JSON.stringify(bag))
     } catch {
       // Shopping state remains available for the current session.
     }
@@ -150,12 +167,29 @@ export function StoreLayout() {
     }
   }, [pathname, hash])
 
+  const availableBag: Record<number, number> = {}
+  for (const { id, stock } of catalog.perfumes) {
+    if (bag[id] > 0 && stock > 0) availableBag[id] = Math.min(bag[id], stock)
+  }
+
   const store: StoreState = {
+    ...catalog,
+    catalogStatus,
+    refreshCatalog: () => {
+      setCatalogStatus('loading')
+      setCatalogRevision((revision) => revision + 1)
+    },
     favorites,
-    bag,
-    toggleFavorite: (id) => setFavorites((saved) => saved.includes(id) ? saved.filter((item) => item !== id) : [...saved, id]),
+    bag: availableBag,
+    toggleFavorite: (id) => {
+      const wasSaved = favorites.includes(id)
+      setFavorites((saved) => saved.includes(id) ? saved.filter((item) => item !== id) : [...saved, id])
+      toast.success(wasSaved ? 'Fragrance removed from favorites.' : 'Fragrance saved to favorites.', {
+        toastId: `favorite-${id}-${wasSaved}`,
+      })
+    },
     setQuantity: (id, quantity) => {
-      const perfume = perfumes.find((item) => item.id === id)
+      const perfume = catalog.perfumes.find((item) => item.id === id)
       if (!perfume || !Number.isInteger(quantity)) return
       setBag((current) => {
         const next = { ...current }
@@ -164,12 +198,13 @@ export function StoreLayout() {
         return next
       })
     },
+    clearBag: () => setBag({}),
   }
 
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
-      <Header count={Object.values(bag).reduce((total, quantity) => total + quantity, 0)} />
+      <Header count={Object.values(availableBag).reduce((total, quantity) => total + quantity, 0)} />
       <main id="main" tabIndex={-1}><Outlet context={store} /></main>
       <Footer />
     </>

@@ -27,7 +27,9 @@ public class CategoryService {
     }
 
     public List<CategoryResponse> list() {
-        return categories.findAll(Sort.by("name", "id")).stream().map(CatalogMapper::toResponse).toList();
+        Sort.TypedSort<Category> sort = Sort.sort(Category.class);
+        return categories.findAll(sort.by(Category::getName).and(sort.by(Category::getId)))
+                .stream().map(CatalogMapper::toResponse).toList();
     }
 
     public CategoryResponse get(Long id) {

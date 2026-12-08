@@ -1,4 +1,8 @@
 spring:
+  config:
+    import:
+      - optional:file:.env.local[.properties]
+      - optional:file:server/.env.local[.properties]
   application:
     name: server
   datasource:
@@ -16,6 +20,14 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      tracking-modes: cookie
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:false}
 
 app:
   cors:

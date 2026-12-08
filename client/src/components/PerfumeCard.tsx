@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { Heart } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { formatPrice } from '../data/catalog'
+import { formatPrice } from '../data/formatPrice'
 import { useStore } from '../data/useStore'
 import type { Perfume } from '../types/catalog'
 

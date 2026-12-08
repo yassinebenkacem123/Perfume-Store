@@ -31,12 +31,13 @@ public class PerfumeService {
 
     public List<PerfumeResponse> list(PerfumeFilter filter) {
         String order = filter.sort() == null ? "featured" : filter.sort();
+        Sort.TypedSort<Perfume> typedSort = Sort.sort(Perfume.class);
         Sort sort = switch (order) {
-            case "price-low" -> Sort.by(Sort.Direction.ASC, "price");
-            case "price-high" -> Sort.by(Sort.Direction.DESC, "price");
-            default -> Sort.by(Sort.Direction.DESC, "featured");
+            case "price-low" -> typedSort.by(Perfume::getPrice).ascending();
+            case "price-high" -> typedSort.by(Perfume::getPrice).descending();
+            default -> typedSort.by(Perfume::isFeatured).descending();
         };
-        return perfumes.findAll(PerfumeSpecifications.matching(filter), sort.and(Sort.by("id")))
+        return perfumes.findAll(PerfumeSpecifications.matching(filter), sort.and(typedSort.by(Perfume::getId)))
                 .stream().map(CatalogMapper::toResponse).toList();
     }
 

@@ -18,6 +18,12 @@ export interface Perfume {
   stock: number
   volume: number
   imageUrl: string
+  featured: boolean
   brand: Brand
   category: Category
+}
+
+export type PerfumeInput = Omit<Perfume, 'id' | 'brand' | 'category'> & {
+  brandId: number
+  categoryId: number
 }
